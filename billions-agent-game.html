@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Billions Agent Clicker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --blue: #2563EB;
+    --blue-light: #3B82F6;
+    --blue-dark: #1D4ED8;
+    --mint: #5DE6C8;
+    --bg: #4ECFB5;
+    --white: #fff;
+    --dark: #0f172a;
+    --yellow: #FFD700;
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Floating bg dots */
+  .bg-dots {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .dot {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    animation: floatDot linear infinite;
+  }
+
+  @keyframes floatDot {
+    0% { transform: translateY(110vh) scale(0.5); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateY(-20vh) scale(1.2); opacity: 0; }
+  }
+
+  .game-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+  }
+  .title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    color: var(--white);
+    text-shadow: 0 3px 0 rgba(0,0,0,0.2);
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.85);
+    font-weight: 700;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+  .stat-box {
+    flex: 1;
+    background: rgba(255,255,255,0.25);
+    border-radius: 16px;
+    padding: 10px 14px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255,255,255,0.4);
+  }
+  .stat-label {
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: rgba(255,255,255,0.8);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .stat-value {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    color: var(--white);
+    text-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    line-height: 1.1;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    width: 100%;
+    background: rgba(255,255,255,0.25);
+    border-radius: 20px;
+    height: 22px;
+    border: 2px solid rgba(255,255,255,0.4);
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--yellow), #FF9F00);
+    border-radius: 20px;
+    transition: width 0.2s ease;
+    position: relative;
+  }
+  .progress-bar::after {
+    content: '';
+    position: absolute;
+    inset: 2px 4px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 10px;
+    height: 6px;
+  }
+  .progress-label {
+    position: absolute;
+    right: 8px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    font-weight: 900;
+    color: rgba(0,0,0,0.5);
+  }
+
+  /* Robot clicker */
+  .robot-arena {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Ripple ring */
+  .ring {
+    position: absolute;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.35);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .ring:nth-child(2) { animation-delay: 0.5s; width: 220px; height: 220px; }
+  .ring:nth-child(3) { animation-delay: 1s; width: 240px; height: 240px; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(0.95); opacity: 0.4; }
+    50% { transform: scale(1.05); opacity: 0.8; }
+  }
+
+  .robot-btn {
+    position: relative;
+    z-index: 2;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+    filter: drop-shadow(0 8px 20px rgba(0,0,50,0.25));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .robot-btn:active, .robot-btn.clicked {
+    transform: scale(0.88) rotate(-4deg);
+    filter: drop-shadow(0 4px 10px rgba(0,0,50,0.2));
+  }
+
+  /* SVG Robot */
+  .robot-svg {
+    width: 160px;
+    height: 140px;
+    overflow: visible;
+  }
+
+  /* Click popup */
+  .popup {
+    position: absolute;
+    pointer-events: none;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    color: var(--yellow);
+    text-shadow: 0 2px 0 rgba(0,0,0,0.3);
+    animation: popUp 0.7s ease forwards;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  @keyframes popUp {
+    0% { transform: translateY(0) scale(0.5); opacity: 1; }
+    60% { transform: translateY(-50px) scale(1.2); opacity: 1; }
+    100% { transform: translateY(-80px) scale(0.8); opacity: 0; }
+  }
+
+  /* Upgrade shop */
+  .shop {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .shop-title {
+    font-family: 'Fredoka One', cursive;
+    color: var(--white);
+    font-size: 1.1rem;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    padding-left: 4px;
+  }
+  .upgrade-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.22);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 16px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    backdrop-filter: blur(6px);
+    width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .upgrade-btn:hover:not(:disabled) {
+    background: rgba(255,255,255,0.38);
+    transform: translateY(-1px);
+    border-color: var(--yellow);
+  }
+  .upgrade-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .upgrade-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .upgrade-icon { font-size: 1.8rem; }
+  .upgrade-info { flex: 1; }
+  .upgrade-name {
+    font-weight: 900;
+    color: var(--white);
+    font-size: 0.9rem;
+  }
+  .upgrade-desc {
+    font-size: 0.72rem;
+    color: rgba(255,255,255,0.75);
+  }
+  .upgrade-cost {
+    font-family: 'Fredoka One', cursive;
+    color: var(--yellow);
+    font-size: 1rem;
+    text-shadow: 0 1px 0 rgba(0,0,0,0.2);
+    white-space: nowrap;
+  }
+
+  /* Level up banner */
+  .level-banner {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+    color: white;
+    border-radius: 24px;
+    padding: 24px 40px;
+    text-align: center;
+    z-index: 100;
+    border: 4px solid var(--yellow);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+  }
+  .level-banner.show {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .level-banner .lv-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    text-shadow: 0 3px 0 rgba(0,0,0,0.3);
+  }
+  .level-banner .lv-sub {
+    font-size: 0.9rem;
+    opacity: 0.85;
+    margin-top: 4px;
+  }
+
+  /* Share button */
+  .share-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #1DA1F2, #0d8bd9);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 28px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .share-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0,0,0,0.2); }
+  .share-btn:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+
+  /* Agent mode flicker */
+  @keyframes eyeBlink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
+  }
+  .eye { animation: eyeBlink 3s ease-in-out infinite; transform-origin: center; }
+  .eye:nth-child(2) { animation-delay: 0.2s; }
+
+  /* Idle bob */
+  @keyframes bobRobot {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .robot-btn { animation: bobRobot 2s ease-in-out infinite; }
+  .robot-btn:active, .robot-btn.clicked { animation: none; }
+</style>
+</head>
+<body>
+
+<div class="bg-dots" id="bgDots"></div>
+
+<div class="game-wrap">
+
+  <div class="header">
+    <div class="title">🤖 Billions Agent</div>
+    <div class="subtitle">Tap the agent · Earn $BNB · Build the network!</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-label">Tasks Done</div>
+      <div class="stat-value" id="scoreDisplay">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Per Tap</div>
+      <div class="stat-value" id="perTapDisplay">+1</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Level</div>
+      <div class="stat-value" id="levelDisplay">1</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    <span class="progress-label" id="progressLabel">0 / 50</span>
+  </div>
+
+  <div class="robot-arena" id="arena">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+
+    <div class="robot-btn" id="robotBtn" onclick="handleClick(event)">
+      <svg class="robot-svg" viewBox="0 0 200 175" xmlns="http://www.w3.org/2000/svg">
+        <!-- White outline / sticker border -->
+        <rect x="10" y="18" width="180" height="130" rx="50" ry="50" fill="white"/>
+        <!-- Side ears -->
+        <rect x="2" y="75" width="22" height="28" rx="10" fill="white"/>
+        <rect x="176" y="75" width="22" height="28" rx="10" fill="white"/>
+        <rect x="6" y="79" width="14" height="20" rx="7" fill="#2563EB"/>
+        <rect x="180" y="79" width="14" height="20" rx="7" fill="#2563EB"/>
+
+        <!-- Main blue body -->
+        <rect x="14" y="22" width="172" height="122" rx="46" ry="46" fill="#2563EB"/>
+        <!-- Highlight -->
+        <ellipse cx="100" cy="38" rx="60" ry="14" fill="#3B82F6" opacity="0.6"/>
+
+        <!-- Eye sockets (black) -->
+        <rect x="34" y="48" width="54" height="72" rx="20" fill="#0a0a1a" class="eye-socket"/>
+        <rect x="112" y="48" width="54" height="72" rx="20" fill="#0a0a1a" class="eye-socket"/>
+
+        <!-- Eye whites / pupils -->
+        <g class="eye">
+          <ellipse cx="61" cy="74" rx="10" ry="12" fill="white" opacity="0.95"/>
+          <circle cx="61" cy="74" r="4" fill="#0a0a1a"/>
+          <circle cx="63" cy="71" r="2" fill="white"/>
+        </g>
+        <g class="eye">
+          <ellipse cx="139" cy="74" rx="10" ry="12" fill="white" opacity="0.95"/>
+          <circle cx="139" cy="74" r="4" fill="#0a0a1a"/>
+          <circle cx="141" cy="71" r="2" fill="white"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="shop">
+    <div class="shop-title">⚡ Upgrades</div>
+
+    <button class="upgrade-btn" id="upg0" onclick="buyUpgrade(0)">
+      <span class="upgrade-icon">🧠</span>
+      <div class="upgrade-info">
+        <div class="upgrade-name">Neural Boost</div>
+        <div class="upgrade-desc">+2 tasks per tap</div>
+      </div>
+      <span class="upgrade-cost" id="upg0cost">50</span>
+    </button>
+
+    <button class="upgrade-btn" id="upg1" onclick="buyUpgrade(1)">
+      <span class="upgrade-icon">🌐</span>
+      <div class="upgrade-info">
+        <div class="upgrade-name">Network Node</div>
+        <div class="upgrade-desc">+5 tasks per tap</div>
+      </div>
+      <span class="upgrade-cost" id="upg1cost">200</span>
+    </button>
+
+    <button class="upgrade-btn" id="upg2" onclick="buyUpgrade(2)">
+      <span class="upgrade-icon">🤖</span>
+      <div class="upgrade-info">
+        <div class="upgrade-name">Agent Fleet</div>
+        <div class="upgrade-desc">+20 tasks per tap</div>
+      </div>
+      <span class="upgrade-cost" id="upg2cost">1000</span>
+    </button>
+
+  </div>
+
+  <button class="share-btn" onclick="shareOnX()">
+    𝕏 &nbsp;Share my score on X!
+  </button>
+
+</div>
+
+<!-- Level up banner -->
+<div class="level-banner" id="levelBanner">
+  <div class="lv-title">🎉 Level Up!</div>
+  <div class="lv-sub" id="levelBannerText">You reached Level 2!</div>
+</div>
+
+<script>
+  // — BG DOTS —
+  const bgDots = document.getElementById('bgDots');
+  for (let i = 0; i < 18; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    const size = 10 + Math.random() * 40;
+    d.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      animation-duration:${6+Math.random()*10}s;
+      animation-delay:${Math.random()*10}s;
+    `;
+    bgDots.appendChild(d);
+  }
+
+  // — GAME STATE —
+  let score = 0;
+  let perTap = 1;
+  let level = 1;
+  const upgrades = [
+    { cost: 50,   bonus: 2,  bought: 0, max: 5 },
+    { cost: 200,  bonus: 5,  bought: 0, max: 3 },
+    { cost: 1000, bonus: 20, bought: 0, max: 3 },
+  ];
+  const levelThresholds = [0, 50, 150, 400, 900, 2000, 5000, 12000, 30000, 75000, 200000];
+
+  function getNextThreshold() {
+    return levelThresholds[Math.min(level, levelThresholds.length-1)];
+  }
+  function getPrevThreshold() {
+    return levelThresholds[Math.min(level-1, levelThresholds.length-1)];
+  }
+
+  function updateUI() {
+    document.getElementById('scoreDisplay').textContent = formatNum(score);
+    document.getElementById('perTapDisplay').textContent = '+' + perTap;
+    document.getElementById('levelDisplay').textContent = level;
+
+    const prev = getPrevThreshold();
+    const next = getNextThreshold();
+    const pct = level >= levelThresholds.length - 1 ? 100 : Math.min(100, ((score - prev) / (next - prev)) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = formatNum(score) + ' / ' + formatNum(next);
+
+    // Upgrades
+    upgrades.forEach((u, i) => {
+      const btn = document.getElementById('upg' + i);
+      const cost = u.cost * Math.pow(2, u.bought);
+      document.getElementById('upg' + i + 'cost').textContent = formatNum(Math.round(cost));
+      if (u.bought >= u.max) {
+        btn.disabled = true;
+        document.getElementById('upg' + i + 'cost').textContent = 'MAX';
+      } else {
+        btn.disabled = score < cost;
+      }
+    });
+  }
+
+  function formatNum(n) {
+    if (n >= 1_000_000) return (n/1_000_000).toFixed(1) + 'M';
+    if (n >= 1_000) return (n/1_000).toFixed(1) + 'K';
+    return Math.floor(n).toString();
+  }
+
+  // — CLICK HANDLER —
+  function handleClick(e) {
+    score += perTap;
+
+    const btn = document.getElementById('robotBtn');
+    btn.classList.add('clicked');
+    setTimeout(() => btn.classList.remove('clicked'), 150);
+
+    // Spawn popup
+    const arena = document.getElementById('arena');
+    const popup = document.createElement('div');
+    popup.className = 'popup';
+    popup.textContent = '+' + perTap;
+    const ox = (Math.random() - 0.5) * 100;
+    popup.style.left = '50%';
+    popup.style.top = '40%';
+    popup.style.transform = `translateX(calc(-50% + ${ox}px))`;
+    arena.appendChild(popup);
+    setTimeout(() => popup.remove(), 700);
+
+    checkLevelUp();
+    updateUI();
+  }
+
+  function checkLevelUp() {
+    const next = getNextThreshold();
+    if (level < levelThresholds.length - 1 && score >= next) {
+      level++;
+      showLevelBanner();
+    }
+  }
+
+  let bannerTimeout;
+  function showLevelBanner() {
+    const banner = document.getElementById('levelBanner');
+    document.getElementById('levelBannerText').textContent = `You reached Level ${level}! Keep going!`;
+    banner.classList.add('show');
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => banner.classList.remove('show'), 2000);
+  }
+
+  // — UPGRADES —
+  function buyUpgrade(i) {
+    const u = upgrades[i];
+    if (u.bought >= u.max) return;
+    const cost = Math.round(u.cost * Math.pow(2, u.bought));
+    if (score < cost) return;
+    score -= cost;
+    perTap += u.bonus;
+    u.bought++;
+
+    // Flash
+    const btn = document.getElementById('upg' + i);
+    btn.style.borderColor = '#FFD700';
+    setTimeout(() => btn.style.borderColor = '', 400);
+    updateUI();
+  }
+
+  // — SHARE —
+  function shareOnX() {
+    const text = `🤖 I just completed ${formatNum(score)} tasks as a Billions Network AI Agent at Level ${level}! 💰\n\nJoin the agent economy 👉 billions.network\n\n#BillionsNetwork #AIAgent #Web3`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
